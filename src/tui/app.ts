@@ -263,7 +263,7 @@ function sessionList(hits: readonly SessionHit[], selected: number, text: string
   const ageOf = (hit: SessionHit) => lastUsed(hit.lastUsedAt ?? hit.updatedAt, now);
   const prefixOf = (hit: SessionHit, marker: string) => `${marker} ${hit.agent.padEnd(6)} `;
   const childrenOf = (hit: SessionHit) => hit.subagentCount ? '  →' : '';
-  const elsewhereOf = (hit: SessionHit) => hit.workspace === workspace ? '' : `  ${basename(hit.workspace) || hit.workspace}`;
+  const elsewhereOf = (hit: SessionHit) => hit.workspace === workspace ? '' : ` ${basename(hit.workspace) || hit.workspace}`;
   let needed = neededWidths.get(hits);
   if (needed?.key !== `${workspace}\0${text}`) {
     needed = { key: `${workspace}\0${text}`, width: hits.reduce((most, hit) => Math.max(most, cellCount(prefixOf(hit, ' ') + searchResultLabel(hit, text) + elsewhereOf(hit) + childrenOf(hit))), 0) + 2 + 8 };

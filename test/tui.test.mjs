@@ -7,8 +7,10 @@ import { fileTempDir } from './fixtures/temp.mjs';
 import { assertMissing, scaled } from './fixtures/timeouts.mjs';
 const root=fileTempDir('agentswitch-picker-');
 const other=join(root,'other');mkdirSync(other);
-const run=(actions,scenario='',extra={})=>{
- const p=spawnSync('python3',['test/fixtures/drive-terminal.py'],{input:JSON.stringify({env:{PICKER_WORKSPACE:root,PICKER_OTHER:other,PICKER_SCENARIO:scenario,...extra},actions,...(scenario==='query-error'?{initial:'offline query failed'}:{})}),encoding:'utf8',timeout:scaled(120_000)});
+const run=(actions,scenario='',{color=false,...extra}={})=>{
+ const env={...process.env,TERM:'xterm-256color',NO_COLOR:'1'};
+ if(color)delete env.NO_COLOR;
+ const p=spawnSync('python3',['test/fixtures/drive-terminal.py'],{env,input:JSON.stringify({env:{PICKER_WORKSPACE:root,PICKER_OTHER:other,PICKER_SCENARIO:scenario,...extra},actions,...(scenario==='query-error'?{initial:'offline query failed'}:{})}),encoding:'utf8',timeout:scaled(120_000)});
  assert.equal(p.status,0,p.stderr);const result=JSON.parse(p.stdout);assert.equal(result.restored,true,result.output);
  const done=result.output.match(/DONE (.*)\r?\n/);if(done){const state=JSON.parse(done[1]);assert.deepEqual(state.listeners,state.before);}assert.match(result.output,/\x1b\[\?25h\x1b\[\?1049l/);return result;
 };
@@ -256,7 +258,7 @@ test('T9: with NO_COLOR the preview has the same rows and no colour sequences',a
 });
 
 for(const [columns,color] of [[80,true],[130,true],[80,false]]) test(`PTY: a real-looking transcript fits ${columns} columns${color?'':' with NO_COLOR'}`,()=>{
- const r=run([{resize:[32,columns],wait:'Alpha task'},key('\r','Enter choose target'),key('\x03','DONE')],'transcript',color?{TERM:'xterm-256color'}:{NO_COLOR:'1'});
+ const r=run([{resize:[32,columns],wait:'Alpha task'},key('\r','Enter choose target'),key('\x03','DONE')],'transcript',{color});
  const frame=r.frames[2];const rows=frame.replace(sgr,'').split(/\r?\n/).map(row=>row.slice(1));
  if(color)assert.match(frame,hasSgr);else assert.doesNotMatch(frame,hasSgr);
  for(const row of rows)assert.ok(Array.from(row.replace(/\x1b\[[0-9;?]*[A-Za-z]/g,'')).length<columns,JSON.stringify(row));
@@ -356,7 +358,7 @@ test('#17 input rows that do not fit show their end at 80 columns',async()=>{
  await p.stop();
 });
 for(const [rows,columns,color] of [[24,80,true],[32,130,true],[24,80,false]]) test(`#17 PTY: list, target and summary fit ${columns}x${rows}${color?'':' with NO_COLOR'}`,()=>{
- const r=run([{resize:[rows,columns],wait:'Alpha task'},key('\r','Enter choose target'),key('\r','session natively.'),key('\r','Enter confirm continuation'),key('\x03','DONE')],'',color?{TERM:'xterm-256color'}:{NO_COLOR:'1'});
+ const r=run([{resize:[rows,columns],wait:'Alpha task'},key('\r','Enter choose target'),key('\r','session natively.'),key('\r','Enter confirm continuation'),key('\x03','DONE')],'',{color});
  const [list,target,summary]=[1,3,4].map(index=>r.frames[index].split('\x1b[2J\x1b[H').at(-1));
  for(const frame of [list,target,summary]) {
   if(color)assert.match(frame,hasSgr);else assert.doesNotMatch(frame,hasSgr);

@@ -34,4 +34,9 @@ if(process.env.CLI_WRITE_LOG) {
  process.stdout.write=(chunk,...rest)=>{appendFileSync(process.env.CLI_WRITE_LOG,chunk);return write(chunk,...rest);};
 }
 
+if (process.env.CLI_TEST_NOW) {
+ const now = Date.parse(process.env.CLI_TEST_NOW);
+ Date.now = () => now;
+}
+
 await import(process.env.CLI_ENTRY_MODULE??'../../dist/cli.js');

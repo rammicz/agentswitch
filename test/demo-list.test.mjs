@@ -10,11 +10,11 @@ import { scaled } from './fixtures/timeouts.mjs';
 // titles, and an empty result lists only keys that work.
 const repo = resolve('.');
 const timeout = scaled(120_000);
-async function demo(columns, rows, actions) {
+async function demo(columns, rows, actions, now) {
   const root = await tempDir('agentswitch-demo-');
   const cwd = join(root, 'workspace');
   await mkdir(cwd);
-  const env = { AGENTSWITCH_STATE_DIR: join(root, 'state'), AGENTSWITCH_NO_UPDATE_CHECK: '1', NODE_NO_WARNINGS: '1' };
+  const env = { AGENTSWITCH_STATE_DIR: join(root, 'state'), AGENTSWITCH_NO_UPDATE_CHECK: '1', NODE_NO_WARNINGS: '1', CLI_TEST_NOW: now };
   const child = spawnSync('python3', ['test/fixtures/drive-integration.py'], { encoding: 'utf8', timeout, maxBuffer: 8 * 1024 * 1024,
     input: JSON.stringify({ node: process.execPath, runner: join(repo, 'test/fixtures/integration-runner.mjs'), cwd, env, actions: [...actions, { send: '\x03' }], args: ['--demo'], columns, rows }) });
   if (child.error) throw new Error(`PTY driver failed: ${child.error.message}\n${child.stderr?.slice(-4096) ?? ''}`, { cause: child.error });
@@ -43,7 +43,7 @@ for (const [columns, rows] of [[40, 24], [80, 24], [100, 30]]) {
       { send: 'none #37' }, { wait: 'Search: none #37' }, { wait: 'No matching sessions' },
       { send: '\x15\t' }, { wait: 'Scope: global' }, { wait: 'Fix Unicod' }, { wait: 'Enter preview' },
       { send: '\r' }, { wait: 'Enter choose target' }, { send: '\r' }, { wait: 'Enter review' }, { send: '\r' }, { wait: 'Enter confirm continuation' },
-      { send: '\x1b' }, { wait: 'Enter review' }, { send: 'w' }, { wait: 'Explicit workspace override' }]);
+      { send: '\x1b' }, { wait: 'Enter review' }, { send: 'w' }, { wait: 'Explicit workspace override' }], '2026-11-30T14:00:00Z');
     noRowWider(frames, columns);
     // Text wraps instead of being cut. Only a one-row result and the one-row folder are shortened with …; the other …
     // belong to the search placeholder and progress messages.
@@ -57,8 +57,8 @@ for (const [columns, rows] of [[40, 24], [80, 24], [100, 30]]) {
       // The scope stays in view at every width.
       assert.ok(screen.some(row => row.includes('Tab Scope: folder')), JSON.stringify(screen));
       if (columns >= 80) {
-        assert.ok(screen.some(row => /^. codex  Finish the session picker +4d ago/.test(row)), JSON.stringify(screen));
-        assert.ok(screen.some(row => /^. claude Investigate context handoff +5d ago/.test(row)), JSON.stringify(screen));
+        assert.ok(screen.some(row => /^. codex  Finish the session picker +9d ago/.test(row)), JSON.stringify(screen));
+        assert.ok(screen.some(row => /^. claude Investigate context handoff +10d ago/.test(row)), JSON.stringify(screen));
       }
       assert.ok(screen.some(row => row.endsWith(title)), 'the details title');
       assert.ok(excerptText(screen).startsWith(excerpt), JSON.stringify(screen));
@@ -74,11 +74,11 @@ for (const [columns, rows] of [[40, 24], [80, 24], [100, 30]]) {
     // Global scope: only the result from another folder names that folder in its row.
     const global = lastWith(frames, 'Fix Unicod');
     assert.ok(global.some(row => row.includes('Tab Scope: global')), JSON.stringify(global));
-    assert.match(global.find(row => row.includes('Fix Unicod')), /Fix Unicod.* another/u, JSON.stringify(global));
+    assert.match(global.find(row => row.includes('Fix Unicod')), /Fix Unicod.* another.*11d ago/u, JSON.stringify(global));
     assert.ok(global.filter(row => /^. (codex|claude) /u.test(row) && row.includes('another')).length === 1, JSON.stringify(global));
     // Short screens offer no scrolling.
     const preview = lastWith(frames, 'Enter choose target');
-    for (const text of ['Last used: 4d ago (2026-11-21 10:00 UTC)', '2 items · 1 user · 1 assistant · 0 tool']) assert.ok(joined(preview, text.slice(0, 10)).startsWith(text), JSON.stringify(preview));
+    for (const text of ['Last used: 9d ago (2026-11-21 10:00 UTC)', '2 items · 1 user · 1 assistant · 0 tool']) assert.ok(joined(preview, text.slice(0, 10)).startsWith(text), JSON.stringify(preview));
     assert.ok(!preview.some(row => row.includes('scroll')), JSON.stringify(preview));
     const target = lastWith(frames, 'Enter review');
     for (const key of ['Enter review', 'Esc back', 'W change workspace']) assert.ok(target.some(row => row.includes(key)), `${key}: ${JSON.stringify(target)}`);
@@ -86,5 +86,15 @@ for (const [columns, rows] of [[40, 24], [80, 24], [100, 30]]) {
     assert.ok(summary.includes('  From  codex/demo-codex'), JSON.stringify(summary));
     // The summary holds the test folder's full path, which can make it scroll; tui.test.mjs covers its scroll hint.
     assert.ok(!summary.some(row => row.includes('(demo-codex)')), JSON.stringify(summary));
+  });
+}
+
+for (const [now, age] of [['2026-11-25T14:00:00Z', '6d ago'], ['2027-03-02T14:00:00Z', '103d ago']]) {
+  test(`#37 the other-folder marker fits with an age of ${age} at 40 columns`, async () => {
+    const frames = await demo(40, 24, [{ wait: 'Opening request: Build' }, { send: '\t' },
+      { wait: 'Scope: global' }, { wait: age }], now);
+    noRowWider(frames, 40);
+    const row = lastWith(frames, age).find(row => row.includes(age));
+    assert.match(row, /^. claude Fix Unico.* another.* ago$/u);
   });
 }
