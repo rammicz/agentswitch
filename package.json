@@ -1,6 +1,6 @@
 {
   "name": "agentswitch",
-  "version": "0.1.0-dev.7",
+  "version": "0.1.0-dev.8",
   "description": "Find coding-agent sessions and carry conversations between agents.",
   "type": "module",
   "bin": {
@@ -23,7 +23,9 @@
     "check": "tsc --noEmit",
     "distribution:check": "node scripts/check-distribution.mjs",
     "test": "npm run build && node scripts/test.mjs",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "release:publish": "node scripts/publish-release.mjs",
+    "prepublishOnly": "node -e \"console.error('Publish a verified, tagged CI artifact with npm run release:publish.'); process.exitCode = 1\""
   },
   "repository": {
     "type": "git",

@@ -2,7 +2,7 @@
 
 agentswitch requires Node.js **22.15 or later** and npm. The release targets Linux, macOS and native Windows with an attached console. CI runs the full suite and distribution checks on Linux and macOS. Windows Server 2022 x64 runs package installation, updater and native pseudoconsole tests against the Linux-built release tarball. Both lanes test exact minimum Node **22.15.0** and current **22**. Python 3 is used by the development checks. The installed CLI uses Node and the platform's console utilities.
 
-The npm package is currently unpublished. These steps prepare and test a local prerelease; they do not publish, log in to npm or use publishing credentials. Provider installation and authentication remain separate. Offline package checks use synthetic data and do not certify real provider consumption.
+Provider installation and authentication are separate from installing agentswitch. Offline package checks use synthetic data.
 
 ## Install a verified tarball
 
@@ -50,7 +50,18 @@ agentswitch update
 
 The command checks immediately and installs the newest eligible release into the same writable global npm prefix. It verifies the package against the GitHub asset SHA-256 digest and validates it in a temporary installation before updating the installed copy. npm runs offline with package lifecycle scripts disabled. Prerelease installations can move to newer prereleases or stable releases. Stable installations stay on stable releases. For a source checkout or `npm link`, update the checkout and rebuild.
 
-For an authorized GitHub release, use a tag matching the package version with a leading `v`, such as `v0.1.0-dev.7`. Attach the exact verified `agentswitch-<version>.tgz` under that name and mark prerelease versions as prereleases. GitHub supplies the asset digest that the updater checks. GitHub Actions workflow artifacts continue to support manual installation.
+## Publish a tagged release
+
+Give each public release a new version. From a clean checkout, `npm version 0.1.0-dev.8 --git-tag-version --tag-version-prefix=v` updates both manifests and creates the version commit and its `v0.1.0-dev.8` tag together. Push the release commit and the matching tag after approval. CI checks the tag against the manifest and builds the platform matrix on the tagged commit.
+
+After the tag's CI run passes, use its run ID from the Actions URL. Authenticate `gh` for the release repository. From the repository checkout, run the command for each authorized destination, replacing `123456789` with that run ID:
+
+```sh
+npm run release:publish -- github v0.1.0-dev.8 123456789
+npm run release:publish -- npm v0.1.0-dev.8 123456789
+```
+
+The command resolves the published Git tag and checks the CI run, distribution report and tarball checksum. Both destinations use the exact Linux Node 22.15.0 artifact tested by CI. GitHub receives the tarball and its checksum and enables the updater. The npm command uses the authenticated npm account and can prompt for two-factor authentication. It publishes prereleases to `next` and stable versions to `latest`. A regular `npm publish` from the checkout is blocked by the package's publish hook.
 
 ## Candidate checklist
 

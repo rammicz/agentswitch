@@ -17,6 +17,9 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: npm
+      - name: Require a matching package version on release tags
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: node scripts/publish-release.mjs check-tag "$GITHUB_REF_NAME"
       - run: npm ci
       - run: npm run check
       - run: npm test

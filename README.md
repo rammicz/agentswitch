@@ -4,7 +4,7 @@
 
 Find a coding conversation, choose the agent you want to continue with, and get back to work. The first target is **Codex ↔ Claude Code**: when one quota runs out, your task should not have to start over.
 
-> **Status: early integration.** The default terminal CLI now reads supported local Codex/Claude/OpenCode/Antigravity/Grok Build sessions, searches public text and offers confirmed native resume or a fresh cross-agent handoff. Antigravity CLI 1.5.14 adds a bounded public-text source profile for quiescent local stores, alongside incoming targets and sparse metadata native open. Private archives and a durable delivery journal support explicit recovery. Offline PTY tests use fake providers. Real provider consumption is not certified. See [native integration and recovery](docs/integration.md). The package has not been published to npm.
+> **Status: early integration.** The default terminal CLI now reads supported local Codex/Claude/OpenCode/Antigravity/Grok Build sessions, searches public text and offers confirmed native resume or a fresh cross-agent handoff. Antigravity CLI 1.5.14 adds a bounded public-text source profile for quiescent local stores, alongside incoming targets and sparse metadata native open. Private archives and a durable delivery journal support explicit recovery. Offline PTY tests use fake providers. Real provider consumption is not certified. See [native integration and recovery](docs/integration.md).
 
 ## The intended experience
 
@@ -31,15 +31,27 @@ Shift+←/→ Agent: all            Tab Scope: folder
 
 The picker is inspired by native resume commands, with one shared view across agents. Source filtering and target selection are separate: finding a Codex session should still let you continue it in Claude Code.
 
-## Try it locally
+## Install AgentSwitch
 
-Download the package and checksum from [GitHub Releases](https://github.com/rammicz/agentswitch/releases), then follow the [tarball installation steps](docs/releasing.md#install-a-verified-tarball).
+Requires Node.js **22.15 or later** and npm. AgentSwitch supports Linux, macOS, and native Windows 10/11. On Windows, use an attached console such as Windows Terminal with PowerShell or Command Prompt.
 
-A global npm installation from a release tarball checks GitHub Releases once per UTC day when you open the picker. The picker displays a notice when a newer release is available. Run `agentswitch update` to check immediately and install into the same npm prefix. Set `AGENTSWITCH_NO_UPDATE_CHECK=1` to disable startup checks. [Installation and updates](docs/releasing.md)
+### Install from GitHub Releases
 
-Requires Node.js **22.15 or later** and npm. This release targets Linux, macOS, and native Windows 10/11. On Windows use a terminal with an attached console, such as Windows Terminal with PowerShell or Command Prompt. The demo runs without any agent installed.
+Download the latest `agentswitch-*.tgz` and its matching `SHA256SUMS`. Verify the checksum, then run these commands from the download folder, using the filename you downloaded. [GitHub Releases](https://github.com/rammicz/agentswitch/releases) · [Platform-specific installation and checksum steps](docs/releasing.md#install-a-verified-tarball)
 
-To build from source:
+```sh
+npm install -g --offline --ignore-scripts ./agentswitch-0.1.0-dev.7.tgz
+agentswitch --version
+agentswitch --demo
+```
+
+The demo runs without any agent installed. A global installation from a release tarball checks GitHub Releases once per UTC day when you open the picker. Run `agentswitch update` to check immediately and install the new version into the same npm prefix. Set `AGENTSWITCH_NO_UPDATE_CHECK=1` to disable startup checks. [Installation and updates](docs/releasing.md)
+
+### Install by name after npm publication
+
+Check which versions are available with `npm view agentswitch dist-tags`. Use `npm install -g agentswitch@next` for the prerelease or `npm install -g agentswitch` when a stable version is listed under `latest`. If npm returns 404, use the GitHub tarball above.
+
+### Build from source
 
 ```sh
 git clone https://github.com/rammicz/agentswitch.git
@@ -57,7 +69,7 @@ agentswitch --demo --global
 
 The demo uses three synthetic sessions, including one in a different workspace. It reads no agent history, writes no history store, makes no network or model calls, and launches no agent.
 
-The CI release gate tests the actual package on Linux, macOS, and Windows with Node 22.15.0 and the current Node 22 release. Find the tarball and platform-specific commands in the [installation guide](docs/releasing.md). The package remains unpublished on npm.
+The CI release gate tests the actual package on Linux, macOS, and Windows with Node 22.15.0 and the current Node 22 release.
 
 | Key | In the session list | In progressive views |
 | --- | --- | --- |
