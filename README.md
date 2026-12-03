@@ -37,19 +37,21 @@ Requires Node.js **22.15 or later** and npm. AgentSwitch supports Linux, macOS, 
 
 ### Install from GitHub Releases
 
-Download the latest `agentswitch-*.tgz` and its matching `SHA256SUMS`. Verify the checksum, then run these commands from the download folder, using the filename you downloaded. [GitHub Releases](https://github.com/rammicz/agentswitch/releases) · [Platform-specific installation and checksum steps](docs/releasing.md#install-a-verified-tarball)
+Download the latest `rammicz-agentswitch-*.tgz` and its matching `SHA256SUMS`. Verify the checksum, then run these commands from the download folder, using the filename you downloaded. [GitHub Releases](https://github.com/rammicz/agentswitch/releases) · [Platform-specific installation and checksum steps](docs/releasing.md#install-a-verified-tarball)
 
 ```sh
-npm install -g --offline --ignore-scripts ./agentswitch-0.1.0-dev.7.tgz
+npm install -g --offline --ignore-scripts ./rammicz-agentswitch-0.1.0-dev.9.tgz
 agentswitch --version
 agentswitch --demo
 ```
 
 The demo runs without any agent installed. A global installation from a release tarball checks GitHub Releases once per UTC day when you open the picker. Run `agentswitch update` to check immediately and install the new version into the same npm prefix. Set `AGENTSWITCH_NO_UPDATE_CHECK=1` to disable startup checks. [Installation and updates](docs/releasing.md)
 
-### Install by name after npm publication
+### Install from npm
 
-Check which versions are available with `npm view agentswitch dist-tags`. Use `npm install -g agentswitch@next` for the prerelease or `npm install -g agentswitch` when a stable version is listed under `latest`. If npm returns 404, use the GitHub tarball above.
+Install the prerelease with `npm install -g @rammicz/agentswitch@next`, then run `agentswitch --demo`. Check available channels with `npm view @rammicz/agentswitch dist-tags`.
+
+If you installed an earlier GitHub tarball through version `0.1.0-dev.8`, run `npm uninstall -g agentswitch` before installing the scoped package. Both packages provide the same `agentswitch` command.
 
 ### Build from source
 
@@ -65,7 +67,7 @@ agentswitch --demo
 agentswitch --demo --global
 ```
 
-`npm link` installs the local development command. You can also run `node dist/cli.js --demo` without linking. Use `npm uninstall -g agentswitch` to remove the link. Running `agentswitch` without options opens the native picker in an interactive terminal. Set `CODEX_HOME`, `CODEX_SQLITE_HOME`, `CLAUDE_CONFIG_DIR`, `OPENCODE_DB`, `XDG_DATA_HOME`, `AGENTSWITCH_AGY_ROOT`, `GROK_HOME` or `AGENTSWITCH_STATE_DIR` to choose isolated roots; see [integration and recovery](docs/integration.md).
+`npm link` installs the local development command. You can also run `node dist/cli.js --demo` without linking. Use `npm uninstall -g @rammicz/agentswitch` to remove the link. Running `agentswitch` without options opens the native picker in an interactive terminal. Set `CODEX_HOME`, `CODEX_SQLITE_HOME`, `CLAUDE_CONFIG_DIR`, `OPENCODE_DB`, `XDG_DATA_HOME`, `AGENTSWITCH_AGY_ROOT`, `GROK_HOME` or `AGENTSWITCH_STATE_DIR` to choose isolated roots; see [integration and recovery](docs/integration.md).
 
 The demo uses three synthetic sessions, including one in a different workspace. It reads no agent history, writes no history store, makes no network or model calls, and launches no agent.
 

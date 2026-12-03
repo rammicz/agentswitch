@@ -55,7 +55,8 @@ function executableFromPath(name) {
 }
 const json = path => JSON.parse(readFileSync(path, 'utf8'));
 const hash = (buffer, algorithm = 'sha256', encoding = 'hex') => createHash(algorithm).update(buffer).digest(encoding);
-const installed = join(prefix, 'node_modules/agentswitch');
+const packageName = '@rammicz/agentswitch';
+const installed = join(prefix, 'node_modules', packageName);
 const executable = join(prefix, 'node_modules/.bin/agentswitch');
 function smoke(argv, status, pattern, stream = 'stdout') {
   const result = command(executable, argv, workspace, status);
@@ -73,6 +74,9 @@ try {
   const source = json(join(root, 'package.json'));
   const lock = json(join(root, 'package-lock.json'));
   checked('checkout and lockfile metadata agree', () => {
+    assert.equal(source.name, packageName);
+    assert.equal(source.name, lock.name);
+    assert.equal(source.name, lock.packages[''].name);
     assert.equal(source.version, lock.version);
     assert.equal(source.version, lock.packages[''].version);
     assert.deepEqual(source.bin, lock.packages[''].bin);
@@ -84,7 +88,7 @@ try {
   const manifests = JSON.parse(pack.stdout);
   assert.equal(manifests.length, 1);
   const manifest = manifests[0];
-  assert.match(manifest.filename, /^agentswitch-[a-zA-Z0-9.\-]+\.tgz$/);
+  assert.match(manifest.filename, /^rammicz-agentswitch-[a-zA-Z0-9.\-]+\.tgz$/);
   const tarball = join(output, manifest.filename);
   const bytes = readFileSync(tarball);
   checked('tarball digest and size match npm manifest', () => {
@@ -116,7 +120,7 @@ try {
     for (const required of ['dist/cli.js', 'dist/application.js', 'dist/archive-cli.js', 'dist/archive.js', 'dist/handoff.js', 'dist/runtime.js', 'dist/transfer-journal.js', 'docs/integration.md', 'docs/claude-sdk-license.txt', 'dist/adapters/opencode.js', 'docs/opencode-reader.md', 'docs/opencode-license.txt', 'dist/adapters/agy.js', 'docs/agy-reader.md', 'dist/adapters/grok.js', 'docs/grok-reader.md']) assert.ok(actual.includes(required), `Missing required file: ${required}`);
     assert.deepEqual(archive.package, source);
     assert.equal(manifest.version, source.version);
-    assert.equal(archive.package.name, 'agentswitch');
+    assert.equal(archive.package.name, packageName);
     assert.deepEqual(archive.package.bin, { agentswitch: 'dist/cli.js' });
     for (const dependencies of [archive.package.dependencies, archive.package.optionalDependencies]) assert.equal(Object.keys(dependencies || {}).length, 0, 'Offline install contract requires no runtime dependencies');
   });
@@ -219,12 +223,12 @@ try {
     finally {delete env.AGENTSWITCH_TEST_ENTRY;}
   });
   checked('explicit offline uninstall removes package and exact bin, preserving sentinel', () => {
-    npm(['uninstall', ...installArgs, 'agentswitch']);
+    npm(['uninstall', ...installArgs, packageName]);
     for (const path of [installed, executable]) assert.throws(() => lstatSync(path), { code: 'ENOENT' });
     const removed = spawnSync(executable, ['--version'], { cwd: workspace, env, encoding: 'utf8' });
     assert.equal(removed.error?.code, 'ENOENT');
     const metadata = json(join(prefix, 'package.json'));
-    assert.ok(!metadata.dependencies?.agentswitch);
+    assert.ok(!metadata.dependencies?.[packageName]);
     assert.equal(readFileSync(sentinel, 'utf8'), 'preserve unrelated prefix data\n');
   });
   report.passed = true;

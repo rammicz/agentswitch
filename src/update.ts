@@ -7,6 +7,9 @@ import { basename, delimiter, dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 
 const repository = 'rammicz/agentswitch';
+const scopedPackage = '@rammicz/agentswitch';
+const legacyPackage = 'agentswitch';
+const assetName = (packageName: string, version: string) => `${packageName.replace(/^@/, '').replace('/', '-')}-${version}.tgz`;
 const releaseApi = `https://api.github.com/repos/${repository}/releases`;
 const downloadBase = `https://github.com/${repository}/releases/download/`;
 const maxAssetBytes = 16 * 1024 * 1024;
@@ -67,7 +70,7 @@ async function responseBytes(response: Response, limit: number): Promise<Buffer>
   }
 }
 
-export async function findUpdate(installed: string, signal: AbortSignal, request: Fetch = fetch): Promise<Release | undefined> {
+export async function findUpdate(installed: string, signal: AbortSignal, request: Fetch = fetch, packageName = legacyPackage): Promise<Release | undefined> {
   const current = versionParts(installed);
   if (!current) throw new Error('Unsupported installed version format.');
   let newest: Release | undefined;
@@ -84,7 +87,7 @@ export async function findUpdate(installed: string, signal: AbortSignal, request
       if (!parts || release.prerelease !== Boolean(parts.pre.length)) continue;
       if (!current.pre.length && parts.pre.length) continue;
       if (compareVersions(version, newest?.version ?? installed) <= 0 || !Array.isArray(release.assets)) continue;
-      const name = `agentswitch-${version}.tgz`;
+      const name = assetName(packageName, version);
       const url = `${downloadBase}v${version}/${name}`;
       const asset = (release.assets as unknown[]).find(item => object(item) && item.name === name);
       if (!object(asset) || asset.browser_download_url !== url || asset.state !== 'uploaded' ||
@@ -97,28 +100,35 @@ export async function findUpdate(installed: string, signal: AbortSignal, request
   throw new Error('GitHub returned too many release pages.');
 }
 
-async function installationPrefix(packageRoot: string): Promise<string | undefined> {
+async function installation(packageRoot: string): Promise<{ prefix: string; packageName: string } | undefined> {
   const root = await realpath(packageRoot);
-  const modules = dirname(root);
-  if (basename(root).toLowerCase() !== 'agentswitch' || basename(modules).toLowerCase() !== 'node_modules') return;
+  const parent = dirname(root);
+  if (basename(root).toLowerCase() !== 'agentswitch') return;
+  const packageName = basename(parent).toLowerCase() === '@rammicz' ? scopedPackage : legacyPackage;
+  const modules = packageName === scopedPackage ? dirname(parent) : parent;
+  if (basename(modules).toLowerCase() !== 'node_modules') return;
   const lib = dirname(modules);
   if (process.platform === 'win32') {
     const shim = join(lib, 'agentswitch.cmd');
+    const target = ['node_modules', ...packageName.split('/'), 'dist', 'cli.js'].join('\\');
     if ((await lstat(shim).catch(() => undefined))?.isFile() &&
-        (await readFile(shim, 'utf8')).toLowerCase().includes('node_modules\\agentswitch\\dist\\cli.js')) return lib;
+        (await readFile(shim, 'utf8')).toLowerCase().includes(target)) return { prefix: lib, packageName };
     return;
   }
   if (basename(lib) !== 'lib') return;
   const prefix = dirname(lib);
   const executable = await realpath(join(prefix, 'bin', 'agentswitch')).catch(() => undefined);
-  if (executable === join(root, 'dist', 'cli.js')) return prefix;
+  if (executable === join(root, 'dist', 'cli.js')) return { prefix, packageName };
 }
 
 export async function updateNotice(packageRoot: string, installed: string, state: string, signal: AbortSignal, request: Fetch = fetch): Promise<string | undefined> {
-  if (process.env.AGENTSWITCH_NO_UPDATE_CHECK === '1' || !await installationPrefix(packageRoot)) return;
+  if (process.env.AGENTSWITCH_NO_UPDATE_CHECK === '1') return;
+  const installedPackage = await installation(packageRoot);
+  if (!installedPackage) return;
   signal.throwIfAborted();
   const today = Math.floor(Date.now() / day);
-  const path = join(state, `update-check-${today}`);
+  const markerPrefix = installedPackage.packageName === scopedPackage ? 'update-check-scoped-' : 'update-check-';
+  const path = join(state, `${markerPrefix}${today}`);
   let marker;
   try {
     marker = await open(path, 'wx', 0o600);
@@ -128,14 +138,14 @@ export async function updateNotice(packageRoot: string, installed: string, state
   let version: string | undefined;
   if (marker) {
     try {
-      const update = await findUpdate(installed, AbortSignal.any([signal, AbortSignal.timeout(2000)]), request);
+      const update = await findUpdate(installed, AbortSignal.any([signal, AbortSignal.timeout(2000)]), request, installedPackage.packageName);
       version = update?.version;
       if (version) await marker.writeFile(version);
     } finally {
       await marker.close();
     }
     for (const entry of await readdir(state, { withFileTypes: true })) {
-      const date = /^update-check-(\d+)$/.exec(entry.name);
+      const date = entry.name.startsWith(markerPrefix) && /^(\d+)$/.exec(entry.name.slice(markerPrefix.length));
       if (entry.isFile() && date && Number(date[1]) < today) await rm(join(state, entry.name), { force: true });
     }
   } else {
@@ -154,12 +164,14 @@ export async function updateNotice(packageRoot: string, installed: string, state
 }
 
 export async function updateInstallation(packageRoot: string, request: Fetch = fetch): Promise<string> {
-  const prefix = await installationPrefix(packageRoot);
-  if (!prefix) throw new Error('Self-update requires a global npm install from a tarball. For a source checkout or npm link, update the checkout and rebuild.');
+  const installedPackage = await installation(packageRoot);
+  if (!installedPackage) throw new Error('Self-update requires a global npm install from a tarball. For a source checkout or npm link, update the checkout and rebuild.');
+  const { prefix, packageName } = installedPackage;
+  const packagePath = packageName.split('/');
   const windows = process.platform === 'win32';
   const modulesRelative = windows ? 'node_modules' : join('lib', 'node_modules');
   const modules = join(prefix, modulesRelative);
-  const metadata = join(modules, 'agentswitch', 'package.json');
+  const metadata = join(modules, ...packagePath, 'package.json');
   const lock = join(modules, '.agentswitch-update');
   try { await mkdir(lock, { mode: 0o700 }); }
   catch (error) {
@@ -168,7 +180,7 @@ export async function updateInstallation(packageRoot: string, request: Fetch = f
   }
   try {
     const { version: installed } = JSON.parse(await readFile(metadata, 'utf8')) as { version: string };
-    const update = await findUpdate(installed, AbortSignal.timeout(15_000), request);
+    const update = await findUpdate(installed, AbortSignal.timeout(15_000), request, packageName);
     if (!update) return `No newer downloadable release is available for ${installed}.`;
 
     const response = await request(update.url, { signal: AbortSignal.timeout(30_000) });
@@ -181,7 +193,7 @@ export async function updateInstallation(packageRoot: string, request: Fetch = f
     if (!npm) throw new Error('npm must be installed alongside the active Node executable.');
     const directory = await mkdtemp(join(tmpdir(), 'agentswitch-update-'));
     try {
-      const tarball = join(directory, `agentswitch-${update.version}.tgz`);
+      const tarball = join(directory, assetName(packageName, update.version));
       const userConfig = join(directory, 'user.npmrc');
       const globalConfig = join(directory, 'global.npmrc');
       await writeFile(tarball, bytes);
@@ -201,11 +213,12 @@ export async function updateInstallation(packageRoot: string, request: Fetch = f
       const staging = join(directory, 'staging');
       await install(staging);
       const npmRoot = join(staging, modulesRelative);
-      const candidateRoot = join(npmRoot, 'agentswitch');
+      const candidateRoot = join(npmRoot, ...packagePath);
       const candidate: unknown = JSON.parse(await readFile(join(candidateRoot, 'package.json'), 'utf8'));
-      if (!object(candidate) || candidate.name !== 'agentswitch' || candidate.version !== update.version ||
+      if (!object(candidate) || candidate.name !== packageName || candidate.version !== update.version ||
           !object(candidate.bin) || Object.keys(candidate.bin).length !== 1 || candidate.bin.agentswitch !== 'dist/cli.js' ||
-          (await readdir(npmRoot)).some(name => name !== 'agentswitch' && name !== '.package-lock.json')) {
+          (await readdir(npmRoot)).some(name => name !== packagePath[0] && name !== '.package-lock.json') ||
+          (packagePath.length === 2 && (await readdir(dirname(candidateRoot))).some(name => name !== packagePath[1]))) {
         throw new Error('Release package metadata does not match agentswitch.');
       }
       const executable = join(candidateRoot, 'dist', 'cli.js');
@@ -213,7 +226,7 @@ export async function updateInstallation(packageRoot: string, request: Fetch = f
       await access(executable, constants.X_OK);
       await install(prefix);
       const result = JSON.parse(await readFile(metadata, 'utf8')) as { version: string };
-      if (result.version !== update.version || await installationPrefix(packageRoot) !== prefix) throw new Error('npm could not verify the updated installation.');
+      if (result.version !== update.version || (await installation(packageRoot))?.prefix !== prefix) throw new Error('npm could not verify the updated installation.');
       return `Updated agentswitch from ${installed} to ${update.version}.`;
     } finally { await rm(directory, { recursive: true, force: true }); }
   } finally { await rmdir(lock); }

@@ -32,7 +32,7 @@ test('native Windows package installs, searches and hands off literal text in Co
   execute(process.execPath, [npm, 'install', '--global', '--offline', '--ignore-scripts',
     '--no-audit', '--no-fund', '--prefix', prefix, process.env.AGENTSWITCH_WINDOWS_TARBALL], { cwd: workspace });
 
-  const installed = join(prefix, 'node_modules', 'agentswitch');
+  const installed = join(prefix, 'node_modules', '@rammicz', 'agentswitch');
   const cli = join(installed, 'dist', 'cli.js');
   const nodeVersion = JSON.parse(await readFile(join(installed, 'package.json'), 'utf8')).version;
   const powershell = join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');

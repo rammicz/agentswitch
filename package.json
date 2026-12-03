@@ -1,6 +1,6 @@
 {
-  "name": "agentswitch",
-  "version": "0.1.0-dev.8",
+  "name": "@rammicz/agentswitch",
+  "version": "0.1.0-dev.9",
   "description": "Find coding-agent sessions and carry conversations between agents.",
   "type": "module",
   "bin": {

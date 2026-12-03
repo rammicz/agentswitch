@@ -9,7 +9,7 @@ Provider installation and authentication are separate from installing agentswitc
 Download the tarball and its matching `SHA256SUMS` from the same [GitHub release](https://github.com/rammicz/agentswitch/releases) or successful CI matrix artifact. Verify the checksum before installation using `sha256sum -c SHA256SUMS` on Linux or `shasum -a 256 -c SHA256SUMS` on macOS. Use the exact verified tarball in the install command.
 
 ```sh
-npm install --global --offline --ignore-scripts --no-audit --no-fund /absolute/path/agentswitch-0.1.0-dev.7.tgz
+npm install --global --offline --ignore-scripts --no-audit --no-fund /absolute/path/rammicz-agentswitch-0.1.0-dev.9.tgz
 agentswitch --help
 agentswitch --version
 cd your-project
@@ -22,8 +22,8 @@ On Windows, open PowerShell in your download folder and run:
 
 ```powershell
 $sum = (Get-Content .\SHA256SUMS -Raw).Trim().Split(' ')[0]
-if ((Get-FileHash .\agentswitch-0.1.0-dev.7.tgz -Algorithm SHA256).Hash -ne $sum) { throw 'Checksum mismatch' }
-npm.cmd install --global --offline --ignore-scripts --no-audit --no-fund .\agentswitch-0.1.0-dev.7.tgz
+if ((Get-FileHash .\rammicz-agentswitch-0.1.0-dev.9.tgz -Algorithm SHA256).Hash -ne $sum) { throw 'Checksum mismatch' }
+npm.cmd install --global --offline --ignore-scripts --no-audit --no-fund .\rammicz-agentswitch-0.1.0-dev.9.tgz
 agentswitch.cmd --version
 agentswitch.cmd
 ```
@@ -35,12 +35,14 @@ Windows stores application data under `%LOCALAPPDATA%\agentswitch` by default an
 Remove the installed command with:
 
 ```sh
-npm uninstall --global --offline --ignore-scripts --no-audit --no-fund agentswitch
+npm uninstall --global --offline --ignore-scripts --no-audit --no-fund @rammicz/agentswitch
 ```
 
 Uninstall removes the npm package and command. Native histories and agentswitch's separately stored search cache, archives and delivery journal are user data and remain on disk; see [integration and explicit retention controls](integration.md). While installed, agentswitch bounds the search cache and expires unpinned archives after 30 days on its own. After uninstalling, remove the [agentswitch state directory](integration.md) yourself if you no longer need it. For the source-development `npm link` described in the README, the same global uninstall removes that link.
 
 ## Update an installed copy
+
+Versions through `0.1.0-dev.8` used the unscoped package name. To migrate, uninstall it with `npm uninstall -g agentswitch` and install the new package with `npm install -g @rammicz/agentswitch@next` or use the verified GitHub tarball. The CLI command and local state directory keep their existing names.
 
 The interactive picker checks public GitHub release metadata once per UTC day and displays a notice in the session list. The check runs alongside the picker and times out after two seconds. Set `AGENTSWITCH_NO_UPDATE_CHECK=1` to disable startup checks. The demo and source checkouts run without startup checks.
 
@@ -52,13 +54,13 @@ The command checks immediately and installs the newest eligible release into the
 
 ## Publish a tagged release
 
-Give each public release a new version. From a clean checkout, `npm version 0.1.0-dev.8 --git-tag-version --tag-version-prefix=v` updates both manifests and creates the version commit and its `v0.1.0-dev.8` tag together. Push the release commit and the matching tag after approval. CI checks the tag against the manifest and builds the platform matrix on the tagged commit.
+Give each public release a new version. From a clean checkout, `npm version <version> --git-tag-version --tag-version-prefix=v` updates both manifests and creates the version commit and its `v<version>` tag together. Push the release commit and the matching tag after approval. CI checks the tag against the manifest and builds the platform matrix on the tagged commit.
 
 After the tag's CI run passes, use its run ID from the Actions URL. Authenticate `gh` for the release repository. From the repository checkout, run the command for each authorized destination, replacing `123456789` with that run ID:
 
 ```sh
-npm run release:publish -- github v0.1.0-dev.8 123456789
-npm run release:publish -- npm v0.1.0-dev.8 123456789
+npm run release:publish -- github v0.1.0-dev.9 123456789
+npm run release:publish -- npm v0.1.0-dev.9 123456789
 ```
 
 The command resolves the published Git tag and checks the CI run, distribution report and tarball checksum. Both destinations use the exact Linux Node 22.15.0 artifact tested by CI. GitHub receives the tarball and its checksum and enables the updater. The npm command uses the authenticated npm account and can prompt for two-factor authentication. It publishes prereleases to `next` and stable versions to `latest`. A regular `npm publish` from the checkout is blocked by the package's publish hook.

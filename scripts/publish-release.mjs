@@ -47,7 +47,7 @@ function publish(destination, tag, runId) {
     const artifact = `${packageName}-${commit}-Linux-node-22.15.0-attempt-${ci.run_attempt}`;
     run('gh', ['run', 'download', runId, '--repo', repo, '--name', artifact, '--dir', directory]);
     const report = readJson(join(directory, 'result.json'));
-    const filename = `${packageName}-${version}.tgz`;
+    const filename = `rammicz-${packageName}-${version}.tgz`;
     if (report.passed !== true || report.disposableStorageRemoved !== true ||
         report.sourceDirty !== false || report.sourceCommit !== commit ||
         report.version !== version || report.tarball !== filename) {
