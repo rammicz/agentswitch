@@ -63,7 +63,7 @@ npm run release:publish -- github v0.1.0-dev.11 123456789
 npm run release:publish -- npm v0.1.0-dev.11 123456789
 ```
 
-The command resolves the published Git tag and checks the CI run, distribution report and tarball checksum. Both destinations use the exact Linux Node 22.15.0 artifact tested by CI. GitHub receives the tarball and its checksum and enables the updater. The npm command uses the authenticated npm account and can prompt for two-factor authentication. It publishes prereleases to `next` and stable versions to `latest`. Until the first stable release, a prerelease also moves `latest`, so `npm install -g @rammicz/agentswitch` installs the newest prerelease; npm may ask for a second approval for that tag change. A regular `npm publish` from the checkout is blocked by the package's publish hook.
+The command resolves the published Git tag and checks the CI run, distribution report and tarball checksum. Both destinations use the exact Linux Node 22.15.0 artifact tested by CI. GitHub receives the tarball and its checksum and enables the updater. The npm command uses the authenticated npm account and can prompt for two-factor authentication. It publishes prereleases to `next` and stable versions to `latest`. Until the first stable release, a prerelease also moves `latest`, so `npm install -g @rammicz/agentswitch` installs the newest prerelease; npm may ask for a second approval for that tag change. Run the npm command in an interactive terminal: npm offers browser approval only on a TTY and otherwise fails with `EOTP`. A regular `npm publish` from the checkout is blocked by the package's publish hook.
 
 ## Candidate checklist
 
