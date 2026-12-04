@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { npmDistTag } from './release-tags.mjs';
 
 const repo = 'rammicz/agentswitch';
 const registry = 'https://registry.npmjs.org';
@@ -32,16 +33,24 @@ function remoteCommit(tag) {
   return commit;
 }
 
-// The version npm's `latest` tag points to, or undefined before the package's first publish.
-function registryLatest(npmCli) {
-  const args = [npmCli, 'view', `@rammicz/${packageName}`, 'dist-tags', '--json', '--registry', registry];
+// npm's `latest` version and whether `version` is already published; nothing exists before the first publish.
+function registryState(npmCli, version) {
+  const args = [npmCli, 'view', `@rammicz/${packageName}`, '--json', '--registry', registry];
   try {
-    return JSON.parse(execFileSync(process.execPath, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })).latest;
+    const metadata = JSON.parse(execFileSync(process.execPath, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }));
+    return { latest: metadata['dist-tags']?.latest, published: [metadata.versions].flat().includes(version) };
   } catch (error) {
-    if (/\bE404\b/.test(`${error.stdout}${error.stderr}`)) return undefined;
-    throw new Error(`Could not read npm dist-tags: ${error.stderr || error.message}`);
+    if (/\bE404\b/.test(`${error.stdout}${error.stderr}`)) return { latest: undefined, published: false };
+    throw new Error(`Could not read npm package metadata: ${error.stderr || error.message}`);
   }
 }
+
+const githubReleaseExists = tag => {
+  try {
+    execFileSync('gh', ['release', 'view', tag, '--repo', repo, '--json', 'tagName'], { stdio: 'ignore' });
+    return true;
+  } catch { return false; }
+};
 
 function publish(destination, tag, runId) {
   const { version, prerelease } = releaseTag(tag);
@@ -73,20 +82,19 @@ function publish(destination, tag, runId) {
     }
     const npmCli = process.env.npm_execpath;
     if (destination === 'npm' && !npmCli) throw new Error('Run this command through npm run release:publish.');
-    const latestVersion = destination === 'npm' ? registryLatest(npmCli) : undefined;
+    const registryNow = destination === 'npm' ? registryState(npmCli, version) : undefined;
     if (remoteCommit(tag) !== commit) throw new Error(`Git tag ${tag} changed during verification.`);
 
     if (destination === 'github') {
+      if (githubReleaseExists(tag)) return console.log(`GitHub release ${tag} already exists; nothing to do.`);
       const releaseOptions = prerelease ? ['--prerelease'] : [];
       run('gh', ['release', 'create', tag, tarball, checksums, '--repo', repo,
         '--verify-tag', '--title', `${packageName} ${version}`, '--generate-notes', ...releaseOptions]);
     } else {
-      const npm = args => run(process.execPath, [npmCli, ...args, '--registry', registry]);
-      npm(['publish', tarball, '--access', 'public', '--tag', prerelease ? 'next' : 'latest', '--ignore-scripts']);
-      // Until a stable release exists, `latest` follows the newest prerelease so a plain install stays current.
-      if (prerelease && (!latestVersion || latestVersion.includes('-'))) {
-        npm(['dist-tag', 'add', `@rammicz/${packageName}@${version}`, 'latest']);
-      }
+      if (registryNow.published) return console.log(`npm already has ${version}; nothing to do.`);
+      // In GitHub Actions, npm authenticates through Trusted Publishing and attaches provenance itself.
+      run(process.execPath, [npmCli, 'publish', tarball, '--registry', registry, '--access', 'public',
+        '--tag', npmDistTag(version, registryNow.latest), '--ignore-scripts']);
     }
   } finally {
     rmSync(directory, { recursive: true, force: true });

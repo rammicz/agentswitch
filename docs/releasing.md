@@ -56,14 +56,18 @@ The command checks immediately and installs the newest eligible release into the
 
 Give each public release a new version. From a clean checkout, `npm version <version> --git-tag-version --tag-version-prefix=v` updates both manifests and creates the version commit and its `v<version>` tag together. Push the release commit and the matching tag after approval. CI checks the tag against the manifest and builds the platform matrix on the tagged commit.
 
-After the tag's CI run passes, use its run ID from the Actions URL. Authenticate `gh` for the release repository. From the repository checkout, run the command for each authorized destination, replacing `123456789` with that run ID:
+After the tag's CI run passes, the Release workflow (`.github/workflows/release.yml`) publishes it without further input. It runs `npm run release:publish` against that CI run for GitHub and then npm. The command resolves the published Git tag and checks the CI run, distribution report and tarball checksum. Both destinations use the exact Linux Node 22.15.0 artifact tested by CI. GitHub receives the tarball and its checksum and enables the updater. npm receives the same tarball through [Trusted Publishing](https://docs.npmjs.com/trusted-publishers), with provenance and no stored token. Re-running the workflow skips a destination that already has the version.
+
+A publish sets one npm dist-tag, because Trusted Publishing cannot move tags afterwards. Stable versions go to `latest`. Prereleases also go to `latest` until the first stable release, so `npm install -g @rammicz/agentswitch` installs the newest prerelease; after that they go to `next`. A regular `npm publish` from the checkout is blocked by the package's publish hook.
+
+One-time setup: on npmjs.com, open `@rammicz/agentswitch` → Settings → Trusted Publisher, choose GitHub Actions, and enter the repository `rammicz/agentswitch` and the workflow file `release.yml`.
+
+To publish by hand instead, for example when the workflow is unavailable, authenticate `gh` and npm and run the commands with the tag's CI run ID from the Actions URL. Use an interactive terminal: npm offers browser approval only on a TTY and otherwise fails with `EOTP`.
 
 ```sh
 npm run release:publish -- github v0.1.0-dev.11 123456789
 npm run release:publish -- npm v0.1.0-dev.11 123456789
 ```
-
-The command resolves the published Git tag and checks the CI run, distribution report and tarball checksum. Both destinations use the exact Linux Node 22.15.0 artifact tested by CI. GitHub receives the tarball and its checksum and enables the updater. The npm command uses the authenticated npm account and can prompt for two-factor authentication. It publishes prereleases to `next` and stable versions to `latest`. Until the first stable release, a prerelease also moves `latest`, so `npm install -g @rammicz/agentswitch` installs the newest prerelease; npm may ask for a second approval for that tag change. Run the npm command in an interactive terminal: npm offers browser approval only on a TTY and otherwise fails with `EOTP`. A regular `npm publish` from the checkout is blocked by the package's publish hook.
 
 ## Candidate checklist
 
