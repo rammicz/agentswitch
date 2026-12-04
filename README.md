@@ -35,7 +35,19 @@ The picker is inspired by native resume commands, with one shared view across ag
 
 Requires Node.js **22.15 or later** and npm. AgentSwitch supports Linux, macOS, and native Windows 10/11. On Windows, use an attached console such as Windows Terminal with PowerShell or Command Prompt.
 
-### Install from GitHub Releases
+### Install from npm
+
+```sh
+npm install -g @rammicz/agentswitch
+agentswitch --version
+agentswitch --demo
+```
+
+The demo runs without any agent installed. Until the first stable release, `latest` and `next` both point to the newest prerelease; `npm install -g @rammicz/agentswitch@next` always tracks prereleases. Check available channels with `npm view @rammicz/agentswitch dist-tags`.
+
+If you installed an earlier GitHub tarball through version `0.1.0-dev.8`, run `npm uninstall -g agentswitch` before installing the scoped package. Both packages provide the same `agentswitch` command.
+
+### Install a verified release tarball
 
 Download the latest `rammicz-agentswitch-*.tgz` and its matching `SHA256SUMS`. Verify the checksum, then run these commands from the download folder, using the filename you downloaded. [GitHub Releases](https://github.com/rammicz/agentswitch/releases) · [Platform-specific installation and checksum steps](docs/releasing.md#install-a-verified-tarball)
 
@@ -45,13 +57,7 @@ agentswitch --version
 agentswitch --demo
 ```
 
-The demo runs without any agent installed. A global installation from a release tarball checks GitHub Releases once per UTC day when you open the picker. Run `agentswitch update` to check immediately and install the new version into the same npm prefix. Set `AGENTSWITCH_NO_UPDATE_CHECK=1` to disable startup checks. [Installation and updates](docs/releasing.md)
-
-### Install from npm
-
-Install the prerelease with `npm install -g @rammicz/agentswitch@next`, then run `agentswitch --demo`. Check available channels with `npm view @rammicz/agentswitch dist-tags`.
-
-If you installed an earlier GitHub tarball through version `0.1.0-dev.8`, run `npm uninstall -g agentswitch` before installing the scoped package. Both packages provide the same `agentswitch` command.
+A global installation checks GitHub Releases once per UTC day when you open the picker. Run `agentswitch update` to check immediately and install the new version into the same npm prefix. Set `AGENTSWITCH_NO_UPDATE_CHECK=1` to disable startup checks. [Installation and updates](docs/releasing.md)
 
 ### Build from source
 

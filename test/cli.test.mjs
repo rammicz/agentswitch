@@ -33,3 +33,13 @@ test('relocated CLI reports its adjacent release metadata', async () => {
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.trim(), metadata.version);
 });
+
+test('CLI hides only the Node SQLite experimental warning', () => {
+  const version = run('--version');
+  assert.equal(version.status, 0);
+  assert.equal(version.stderr, '');
+  const other = spawnSync(process.execPath, ['--input-type=module', '-e',
+    "await import('./dist/cli.js'); process.emitWarning('still visible', 'ExperimentalWarning');", '--', '--version'],
+    { encoding: 'utf8' });
+  assert.match(other.stderr, /ExperimentalWarning: still visible/);
+});

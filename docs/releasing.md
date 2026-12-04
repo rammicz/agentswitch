@@ -42,7 +42,7 @@ Uninstall removes the npm package and command. Native histories and agentswitch'
 
 ## Update an installed copy
 
-Versions through `0.1.0-dev.8` used the unscoped package name. To migrate, uninstall it with `npm uninstall -g agentswitch` and install the new package with `npm install -g @rammicz/agentswitch@next` or use the verified GitHub tarball. The CLI command and local state directory keep their existing names.
+Versions through `0.1.0-dev.8` used the unscoped package name. To migrate, uninstall it with `npm uninstall -g agentswitch` and install the new package with `npm install -g @rammicz/agentswitch` or use the verified GitHub tarball. The CLI command and local state directory keep their existing names.
 
 The interactive picker checks public GitHub release metadata once per UTC day and displays a notice in the session list. The check runs alongside the picker and times out after two seconds. Set `AGENTSWITCH_NO_UPDATE_CHECK=1` to disable startup checks. The demo and source checkouts run without startup checks.
 
@@ -63,7 +63,7 @@ npm run release:publish -- github v0.1.0-dev.9 123456789
 npm run release:publish -- npm v0.1.0-dev.9 123456789
 ```
 
-The command resolves the published Git tag and checks the CI run, distribution report and tarball checksum. Both destinations use the exact Linux Node 22.15.0 artifact tested by CI. GitHub receives the tarball and its checksum and enables the updater. The npm command uses the authenticated npm account and can prompt for two-factor authentication. It publishes prereleases to `next` and stable versions to `latest`. A regular `npm publish` from the checkout is blocked by the package's publish hook.
+The command resolves the published Git tag and checks the CI run, distribution report and tarball checksum. Both destinations use the exact Linux Node 22.15.0 artifact tested by CI. GitHub receives the tarball and its checksum and enables the updater. The npm command uses the authenticated npm account and can prompt for two-factor authentication. It publishes prereleases to `next` and stable versions to `latest`. Until the first stable release, a prerelease also moves `latest`, so `npm install -g @rammicz/agentswitch` installs the newest prerelease; npm may ask for a second approval for that tag change. A regular `npm publish` from the checkout is blocked by the package's publish hook.
 
 ## Candidate checklist
 

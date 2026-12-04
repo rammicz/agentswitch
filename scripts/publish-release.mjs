@@ -32,6 +32,17 @@ function remoteCommit(tag) {
   return commit;
 }
 
+// The version npm's `latest` tag points to, or undefined before the package's first publish.
+function registryLatest(npmCli) {
+  const args = [npmCli, 'view', `@rammicz/${packageName}`, 'dist-tags', '--json', '--registry', registry];
+  try {
+    return JSON.parse(execFileSync(process.execPath, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })).latest;
+  } catch (error) {
+    if (/\bE404\b/.test(`${error.stdout}${error.stderr}`)) return undefined;
+    throw new Error(`Could not read npm dist-tags: ${error.stderr || error.message}`);
+  }
+}
+
 function publish(destination, tag, runId) {
   const { version, prerelease } = releaseTag(tag);
   const commit = remoteCommit(tag);
@@ -60,6 +71,9 @@ function publish(destination, tag, runId) {
     if (sha256 !== report.sha256 || readFileSync(checksums, 'utf8') !== `${sha256}  ${filename}\n`) {
       throw new Error('The package checksum does not match the CI distribution report.');
     }
+    const npmCli = process.env.npm_execpath;
+    if (destination === 'npm' && !npmCli) throw new Error('Run this command through npm run release:publish.');
+    const latestVersion = destination === 'npm' ? registryLatest(npmCli) : undefined;
     if (remoteCommit(tag) !== commit) throw new Error(`Git tag ${tag} changed during verification.`);
 
     if (destination === 'github') {
@@ -67,10 +81,12 @@ function publish(destination, tag, runId) {
       run('gh', ['release', 'create', tag, tarball, checksums, '--repo', repo,
         '--verify-tag', '--title', `${packageName} ${version}`, '--generate-notes', ...releaseOptions]);
     } else {
-      const npmCli = process.env.npm_execpath;
-      if (!npmCli) throw new Error('Run this command through npm run release:publish.');
-      run(process.execPath, [npmCli, 'publish', tarball, '--registry', registry, '--access', 'public',
-        '--tag', prerelease ? 'next' : 'latest', '--ignore-scripts']);
+      const npm = args => run(process.execPath, [npmCli, ...args, '--registry', registry]);
+      npm(['publish', tarball, '--access', 'public', '--tag', prerelease ? 'next' : 'latest', '--ignore-scripts']);
+      // Until a stable release exists, `latest` follows the newest prerelease so a plain install stays current.
+      if (prerelease && (!latestVersion || latestVersion.includes('-'))) {
+        npm(['dist-tag', 'add', `@rammicz/${packageName}@${version}`, 'latest']);
+      }
     }
   } finally {
     rmSync(directory, { recursive: true, force: true });
