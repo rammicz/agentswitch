@@ -1,5 +1,5 @@
-// Node 22 flags node:sqlite as experimental and prints a warning on every CLI run. Imported first by the CLI
-// entry so the filter is in place before any module loads node:sqlite. Every other warning still reaches
+// Node 22 flags node:sqlite as experimental and prints a warning on every CLI run. The CLI entry imports this
+// before it loads any module that uses node:sqlite. Every other warning still reaches
 // Node's own handlers unchanged.
 const handlers = process.listeners('warning');
 process.removeAllListeners('warning');
