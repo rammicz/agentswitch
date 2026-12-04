@@ -52,7 +52,7 @@ If you installed an earlier GitHub tarball through version `0.1.0-dev.8`, run `n
 Download the latest `rammicz-agentswitch-*.tgz` and its matching `SHA256SUMS`. Verify the checksum, then run these commands from the download folder, using the filename you downloaded. [GitHub Releases](https://github.com/rammicz/agentswitch/releases) · [Platform-specific installation and checksum steps](docs/releasing.md#install-a-verified-tarball)
 
 ```sh
-npm install -g --offline --ignore-scripts ./rammicz-agentswitch-0.1.0-dev.10.tgz
+npm install -g --offline --ignore-scripts ./rammicz-agentswitch-0.1.0-dev.11.tgz
 agentswitch --version
 agentswitch --demo
 ```

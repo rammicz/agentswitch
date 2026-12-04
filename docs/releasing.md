@@ -9,7 +9,7 @@ Provider installation and authentication are separate from installing agentswitc
 Download the tarball and its matching `SHA256SUMS` from the same [GitHub release](https://github.com/rammicz/agentswitch/releases) or successful CI matrix artifact. Verify the checksum before installation using `sha256sum -c SHA256SUMS` on Linux or `shasum -a 256 -c SHA256SUMS` on macOS. Use the exact verified tarball in the install command.
 
 ```sh
-npm install --global --offline --ignore-scripts --no-audit --no-fund /absolute/path/rammicz-agentswitch-0.1.0-dev.10.tgz
+npm install --global --offline --ignore-scripts --no-audit --no-fund /absolute/path/rammicz-agentswitch-0.1.0-dev.11.tgz
 agentswitch --help
 agentswitch --version
 cd your-project
@@ -22,8 +22,8 @@ On Windows, open PowerShell in your download folder and run:
 
 ```powershell
 $sum = (Get-Content .\SHA256SUMS -Raw).Trim().Split(' ')[0]
-if ((Get-FileHash .\rammicz-agentswitch-0.1.0-dev.10.tgz -Algorithm SHA256).Hash -ne $sum) { throw 'Checksum mismatch' }
-npm.cmd install --global --offline --ignore-scripts --no-audit --no-fund .\rammicz-agentswitch-0.1.0-dev.10.tgz
+if ((Get-FileHash .\rammicz-agentswitch-0.1.0-dev.11.tgz -Algorithm SHA256).Hash -ne $sum) { throw 'Checksum mismatch' }
+npm.cmd install --global --offline --ignore-scripts --no-audit --no-fund .\rammicz-agentswitch-0.1.0-dev.11.tgz
 agentswitch.cmd --version
 agentswitch.cmd
 ```
@@ -59,8 +59,8 @@ Give each public release a new version. From a clean checkout, `npm version <ver
 After the tag's CI run passes, use its run ID from the Actions URL. Authenticate `gh` for the release repository. From the repository checkout, run the command for each authorized destination, replacing `123456789` with that run ID:
 
 ```sh
-npm run release:publish -- github v0.1.0-dev.10 123456789
-npm run release:publish -- npm v0.1.0-dev.10 123456789
+npm run release:publish -- github v0.1.0-dev.11 123456789
+npm run release:publish -- npm v0.1.0-dev.11 123456789
 ```
 
 The command resolves the published Git tag and checks the CI run, distribution report and tarball checksum. Both destinations use the exact Linux Node 22.15.0 artifact tested by CI. GitHub receives the tarball and its checksum and enables the updater. The npm command uses the authenticated npm account and can prompt for two-factor authentication. It publishes prereleases to `next` and stable versions to `latest`. Until the first stable release, a prerelease also moves `latest`, so `npm install -g @rammicz/agentswitch` installs the newest prerelease; npm may ask for a second approval for that tag change. A regular `npm publish` from the checkout is blocked by the package's publish hook.
