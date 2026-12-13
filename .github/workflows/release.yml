@@ -6,17 +6,27 @@ on:
   workflow_run:
     workflows: [CI]
     types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (for example v0.1.0-dev.12)
+        required: true
+      run_id:
+        description: Successful CI push run ID for the tag
+        required: true
 permissions:
   contents: read
 concurrency:
-  group: release-${{ github.event.workflow_run.head_branch }}
+  group: release-${{ inputs.tag || github.event.workflow_run.head_branch }}
   cancel-in-progress: false
 jobs:
   publish:
     if: >-
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
-      startsWith(github.event.workflow_run.head_branch, 'v')
+      github.event_name == 'workflow_dispatch' || (
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        startsWith(github.event.workflow_run.head_branch, 'v')
+      )
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -24,18 +34,17 @@ jobs:
       id-token: write
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ github.event.workflow_run.head_branch }}
-      RUN_ID: ${{ github.event.workflow_run.id }}
+      TAG: ${{ inputs.tag || github.event.workflow_run.head_branch }}
+      RUN_ID: ${{ inputs.run_id || github.event.workflow_run.id }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ inputs.tag || github.event.workflow_run.head_sha }}
           persist-credentials: false
-      # npm Trusted Publishing needs npm 11.5.1 or later.
+      # npm Trusted Publishing needs npm 11.5.1+ and no dummy NODE_AUTH_TOKEN from setup-node's registry-url.
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
       - run: npm --version
       - run: npm run release:publish -- check-tag "$TAG"
       - run: npm run release:publish -- github "$TAG" "$RUN_ID"
