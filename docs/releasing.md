@@ -9,7 +9,7 @@ Provider installation and authentication are separate from installing agentswitc
 Download the tarball and its matching `SHA256SUMS` from the same [GitHub release](https://github.com/rammicz/agentswitch/releases) or successful CI matrix artifact. Verify the checksum before installation using `sha256sum -c SHA256SUMS` on Linux or `shasum -a 256 -c SHA256SUMS` on macOS. Use the exact verified tarball in the install command.
 
 ```sh
-npm install --global --offline --ignore-scripts --no-audit --no-fund /absolute/path/rammicz-agentswitch-0.1.0-dev.11.tgz
+npm install --global --offline --ignore-scripts --no-audit --no-fund /absolute/path/rammicz-agentswitch-0.1.0-dev.12.tgz
 agentswitch --help
 agentswitch --version
 cd your-project
@@ -22,8 +22,8 @@ On Windows, open PowerShell in your download folder and run:
 
 ```powershell
 $sum = (Get-Content .\SHA256SUMS -Raw).Trim().Split(' ')[0]
-if ((Get-FileHash .\rammicz-agentswitch-0.1.0-dev.11.tgz -Algorithm SHA256).Hash -ne $sum) { throw 'Checksum mismatch' }
-npm.cmd install --global --offline --ignore-scripts --no-audit --no-fund .\rammicz-agentswitch-0.1.0-dev.11.tgz
+if ((Get-FileHash .\rammicz-agentswitch-0.1.0-dev.12.tgz -Algorithm SHA256).Hash -ne $sum) { throw 'Checksum mismatch' }
+npm.cmd install --global --offline --ignore-scripts --no-audit --no-fund .\rammicz-agentswitch-0.1.0-dev.12.tgz
 agentswitch.cmd --version
 agentswitch.cmd
 ```
@@ -65,8 +65,8 @@ One-time setup: on npmjs.com, open `@rammicz/agentswitch` → Settings → Trust
 To publish by hand instead, for example when the workflow is unavailable, authenticate `gh` and npm and run the commands with the tag's CI run ID from the Actions URL. Use an interactive terminal: npm offers browser approval only on a TTY and otherwise fails with `EOTP`.
 
 ```sh
-npm run release:publish -- github v0.1.0-dev.11 123456789
-npm run release:publish -- npm v0.1.0-dev.11 123456789
+npm run release:publish -- github v0.1.0-dev.12 123456789
+npm run release:publish -- npm v0.1.0-dev.12 123456789
 ```
 
 ## Candidate checklist
