@@ -3,16 +3,17 @@ import { lstat, readFile, realpath } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import type { AgentId } from './domain.js';
 
-const packages: Partial<Record<AgentId, string>> = {
-  codex: '@openai/codex', claude: '@anthropic-ai/claude-code', opencode: 'opencode-ai',
+const packages: Partial<Record<AgentId, readonly string[]>> = {
+  codex: ['@openai/codex'],
+  claude: ['@anthropic-ai/claude-code'],
+  opencode: ['@opencode/cli', 'opencode-ai'],
 };
 
-/** Resolve known npm packages behind their cmd shims without interpreting batch code. */
-export async function windowsNpmEntry(shim: string, agent: AgentId): Promise<string | undefined> {
-  const name = packages[agent];
-  if (!name || !(await lstat(shim)).isFile()) return;
-  const directory = dirname(shim);
-  const modules = basename(directory).toLowerCase() === '.bin' ? dirname(directory) : join(directory, 'node_modules');
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const shimReferences = (text: string, name: string): boolean =>
+  new RegExp(`(?:^|[\\\\/"'])${escapeRegExp(name).replace(/\//g, '[\\\\/]')}(?:[\\\\/"']|$)`, 'i').test(text);
+
+async function resolvePackageEntry(modules: string, name: string, agent: AgentId): Promise<string | undefined> {
   const root = await realpath(join(modules, name));
   const metadata = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
   if (metadata.name !== name) return;
@@ -26,6 +27,29 @@ export async function windowsNpmEntry(shim: string, agent: AgentId): Promise<str
   if (!/\.[^\\/]+$/.test(bin) && (await lstat(entry)).isFile()) {
     const contents = await readFile(entry, 'utf8');
     if (/^#![^\r\n]*\bnode\b/.test(contents)) return entry;
+  }
+}
+
+/** Resolve known npm packages behind their cmd shims without interpreting batch code. */
+export async function windowsNpmEntry(shim: string, agent: AgentId): Promise<string | undefined> {
+  const names = packages[agent];
+  const info = await lstat(shim);
+  if (!names?.length || !info.isFile()) return;
+  const directory = dirname(shim);
+  const modules = basename(directory).toLowerCase() === '.bin' ? dirname(directory) : join(directory, 'node_modules');
+  let candidates = names;
+  if (names.length > 1 && info.size <= 16_384) {
+    try {
+      const shimText = await readFile(shim, 'utf8');
+      const matched = names.filter(name => shimReferences(shimText, name));
+      if (matched.length) candidates = matched;
+    } catch { /* Fall back to known package order. */ }
+  }
+  for (const name of candidates) {
+    try {
+      const entry = await resolvePackageEntry(modules, name, agent);
+      if (entry) return entry;
+    } catch { /* Try the next known package for this agent. */ }
   }
 }
 

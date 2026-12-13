@@ -130,8 +130,9 @@ async function resolveExecutable(command: string, env: NodeJS.ProcessEnv, agent:
   const windows = process.platform === 'win32';
   const path = windows ? Object.entries(env).find(([name]) => name.toLowerCase() === 'path')?.[1] : env.PATH;
   const commands = windows && !/\.(?:exe|cmd|[cm]?js)$/i.test(command) ? [command + '.exe', command + '.cmd'] : [command];
+  const directories = (path ?? '').split(delimiter).map(entry => windows ? entry.replace(/^"|"$/g, '') : entry).filter(isAbsolute);
   const candidates = isAbsolute(command) ? commands : /[\\/]/.test(command) ? [] :
-    (path ?? '').split(delimiter).filter(isAbsolute).flatMap(directory => commands.map(name => join(directory, name)));
+    directories.flatMap(directory => commands.map(name => join(directory, name)));
   for (const candidate of candidates) {
     try {
       const path = windows && /\.cmd$/i.test(candidate) ? await windowsNpmEntry(candidate, agent) : await realpath(candidate);
