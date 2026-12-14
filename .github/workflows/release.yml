@@ -49,3 +49,5 @@ jobs:
       - run: npm run release:publish -- check-tag "$TAG"
       - run: npm run release:publish -- github "$TAG" "$RUN_ID"
       - run: npm run release:publish -- npm "$TAG" "$RUN_ID"
+        env:
+          NPM_CONFIG_LOGLEVEL: verbose
