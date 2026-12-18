@@ -43,7 +43,7 @@ agentswitch --version
 agentswitch --demo
 ```
 
-The demo runs without any agent installed. Until the first stable release, `latest` and `next` both point to the newest prerelease; `npm install -g @rammicz/agentswitch@next` always tracks prereleases. Check available channels with `npm view @rammicz/agentswitch dist-tags`.
+The demo runs without any agent installed. `latest` is the newest stable release. Prereleases publish to `next`; install them with `npm install -g @rammicz/agentswitch@next`. Check available channels with `npm view @rammicz/agentswitch dist-tags`.
 
 If you installed an earlier GitHub tarball through version `0.1.0-dev.8`, run `npm uninstall -g agentswitch` before installing the scoped package. Both packages provide the same `agentswitch` command.
 
@@ -52,7 +52,7 @@ If you installed an earlier GitHub tarball through version `0.1.0-dev.8`, run `n
 Download the latest `rammicz-agentswitch-*.tgz` and its matching `SHA256SUMS`. Verify the checksum, then run these commands from the download folder, using the filename you downloaded. [GitHub Releases](https://github.com/rammicz/agentswitch/releases) · [Platform-specific installation and checksum steps](docs/releasing.md#install-a-verified-tarball)
 
 ```sh
-npm install -g --offline --ignore-scripts ./rammicz-agentswitch-0.1.0-dev.12.tgz
+npm install -g --offline --ignore-scripts ./rammicz-agentswitch-0.1.0.tgz
 agentswitch --version
 agentswitch --demo
 ```
